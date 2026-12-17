@@ -1,0 +1,44 @@
+name: Build Glizzarine Hollow (Windows)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  # 1) the plugin itself - this is what you download (Artifacts: GlizzarineHollow-Windows)
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build plugin
+        run: cmake --build build --config Release --parallel --target GlizzarineHollow_VST3 GlizzarineHollow_Standalone
+
+      - name: Upload plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlizzarineHollow-Windows
+          path: |
+            build/GlizzarineHollow_artefacts/Release/VST3/
+            build/GlizzarineHollow_artefacts/Release/Standalone/
+
+  # 2) the sound tests - separate job, never blocks the download
+  tests:
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -A x64 -DGZH_TESTS=ON
+
+      - name: Build tests
+        run: cmake --build build --config Release --target engine_test
+
+      - name: Test the sound
+        run: build/tests/Release/engine_test.exe
